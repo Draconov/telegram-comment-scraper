@@ -1,0 +1,304 @@
+{
+  "schema_version": "1.0",
+  "description": "Canonical annotation schema for Ukrainian offensive-language Telegram comments.",
+  "methodological_reference": "https://github.com/NataliaVanetik/reFarad500Dataset",
+  "fields": [
+    {
+      "name": "message_id",
+      "role": "metadata",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "source_id",
+      "role": "metadata",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "source",
+      "role": "metadata",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "telegram_username",
+      "role": "metadata",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "message_url",
+      "role": "metadata",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "date",
+      "role": "metadata",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "language",
+      "role": "metadata",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "post_text",
+      "role": "context",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "text",
+      "role": "content",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "candidate_origin",
+      "role": "retrieval_metadata",
+      "type": "string",
+      "required": false,
+      "allowed": [
+        "lexicon_match",
+        "random_unmatched",
+        "manual",
+        "unknown"
+      ]
+    },
+    {
+      "name": "matched_term",
+      "role": "retrieval_metadata",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "matched_lexicon_category",
+      "role": "retrieval_metadata",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "offensive",
+      "role": "annotation",
+      "type": "integer",
+      "required": true,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "target",
+      "role": "annotation",
+      "type": "string",
+      "required": true,
+      "allowed": [
+        "individual",
+        "group",
+        "individual_wrt_group",
+        "none"
+      ]
+    },
+    {
+      "name": "target_presence",
+      "role": "annotation",
+      "type": "integer",
+      "required": true,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "vulgar",
+      "role": "annotation",
+      "type": "integer",
+      "required": true,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "offense_type",
+      "role": "annotation",
+      "type": "string",
+      "required": true,
+      "allowed": [
+        "none",
+        "insult",
+        "hate_speech"
+      ]
+    },
+    {
+      "name": "discredit",
+      "role": "annotation",
+      "type": "integer",
+      "required": true,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "threat",
+      "role": "annotation",
+      "type": "integer",
+      "required": true,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "racism",
+      "role": "annotation_aspect",
+      "type": "integer",
+      "required": true,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "xenophobia",
+      "role": "annotation_aspect",
+      "type": "integer",
+      "required": true,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "homophobia",
+      "role": "annotation_aspect",
+      "type": "integer",
+      "required": true,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "sexism",
+      "role": "annotation_aspect",
+      "type": "integer",
+      "required": true,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "religious_hate",
+      "role": "annotation_aspect",
+      "type": "integer",
+      "required": true,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "ageism",
+      "role": "annotation_aspect",
+      "type": "integer",
+      "required": true,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "ableism",
+      "role": "annotation_aspect",
+      "type": "integer",
+      "required": true,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "classism",
+      "role": "annotation_aspect",
+      "type": "integer",
+      "required": true,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "ideologism",
+      "role": "annotation_aspect",
+      "type": "integer",
+      "required": true,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "other",
+      "role": "annotation_aspect",
+      "type": "integer",
+      "required": true,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "annotator_id",
+      "role": "annotation_metadata",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "annotation_notes",
+      "role": "annotation_metadata",
+      "type": "string",
+      "required": false
+    }
+  ],
+  "aspect_fields": [
+    "racism",
+    "xenophobia",
+    "homophobia",
+    "sexism",
+    "religious_hate",
+    "ageism",
+    "ableism",
+    "classism",
+    "ideologism",
+    "other"
+  ],
+  "named_aspect_fields": [
+    "racism",
+    "xenophobia",
+    "homophobia",
+    "sexism",
+    "religious_hate",
+    "ageism",
+    "ableism",
+    "classism",
+    "ideologism"
+  ],
+  "consistency_rules": [
+    "If offensive=0, all downstream labels must be neutral: target=none, target_presence=0, vulgar=0, offense_type=none, discredit=0, threat=0, and all aspects=0.",
+    "If target=none, target_presence must equal 0.",
+    "If target_presence=1, target cannot equal none.",
+    "If any named aspect is 1, offensive must equal 1 and offense_type should normally equal hate_speech.",
+    "If other=1, all named aspects must equal 0.",
+    "If offensive=1, at least one Level 6 aspect must equal 1; use other=1 when no named aspect applies.",
+    "If offense_type=hate_speech, at least one aspect should equal 1.",
+    "If discredit=1 or threat=1, offensive must equal 1.",
+    "A pure threat or pure abusive discredit item may have offense_type=none."
+  ]
+}

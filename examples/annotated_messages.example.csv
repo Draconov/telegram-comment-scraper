@@ -1,0 +1,13 @@
+﻿message_id,source_id,source,telegram_username,message_url,date,language,post_text,text,candidate_origin,matched_term,matched_lexicon_category,offensive,target,target_presence,vulgar,offense_type,discredit,threat,racism,xenophobia,homophobia,sexism,religious_hate,ageism,ableism,classism,ideologism,other,annotator_id,annotation_notes
+c1,s1,Канал A,kanal_a,https://t.me/example/10,2026-07-01T10:00:00+03:00,uk,Контекст допису,Ти повний ідіот.,manual,,,1,individual,1,0,insult,0,0,0,0,0,0,0,0,0,0,0,1,annotator_A,
+c1,s1,Канал A,kanal_a,https://t.me/example/10,2026-07-01T10:00:00+03:00,uk,Контекст допису,Ти повний ідіот.,manual,,,1,individual,1,0,insult,0,0,0,0,0,0,0,0,0,0,0,1,annotator_B,
+c2,s1,Канал A,kanal_a,https://t.me/example/10,2026-07-01T10:01:00+03:00,uk,Контекст допису,Я не підтримую це рішення.,manual,,,0,none,0,0,none,0,0,0,0,0,0,0,0,0,0,0,0,annotator_A,
+c2,s1,Канал A,kanal_a,https://t.me/example/10,2026-07-01T10:01:00+03:00,uk,Контекст допису,Я не підтримую це рішення.,manual,,,0,none,0,0,none,0,0,0,0,0,0,0,0,0,0,0,0,annotator_B,
+c3,s2,Канал B,kanal_b,https://t.me/example/20,2026-07-02T11:00:00+03:00,uk,Інший контекст,Цей чиновник — брехун і шахрай.,manual,,,1,individual,0,0,insult,1,0,0,0,0,0,0,0,0,0,0,1,annotator_A,
+c3,s2,Канал B,kanal_b,https://t.me/example/20,2026-07-02T11:00:00+03:00,uk,Інший контекст,Цей чиновник — брехун і шахрай.,manual,,,1,individual,0,0,none,1,0,0,0,0,0,0,0,0,0,0,1,annotator_B,Example disagreement for agreement testing.
+c4,s2,Канал B,kanal_b,https://t.me/example/20,2026-07-02T11:02:00+03:00,uk,Інший контекст,Слово «ідіот» тут наведено як приклад образи.,manual,,,0,none,0,0,none,0,0,0,0,0,0,0,0,0,0,0,0,annotator_A,
+c4,s2,Канал B,kanal_b,https://t.me/example/20,2026-07-02T11:02:00+03:00,uk,Інший контекст,Слово «ідіот» тут наведено як приклад образи.,manual,,,0,none,0,0,none,0,0,0,0,0,0,0,0,0,0,0,0,annotator_B,
+c5,s3,Канал C,kanal_c,https://t.me/example/30,2026-07-03T12:00:00+03:00,uk,Ще контекст,Я тебе поб’ю.,manual,,,1,individual,1,0,none,0,1,0,0,0,0,0,0,0,0,0,1,annotator_A,
+c5,s3,Канал C,kanal_c,https://t.me/example/30,2026-07-03T12:00:00+03:00,uk,Ще контекст,Я тебе поб’ю.,manual,,,1,individual,1,0,none,0,1,0,0,0,0,0,0,0,0,0,1,annotator_B,
+c6,s3,Канал C,kanal_c,https://t.me/example/30,2026-07-03T12:02:00+03:00,uk,Ще контекст,Усі [назва національної групи] — злочинці.,manual,,,1,group,0,0,hate_speech,0,0,0,1,0,0,0,0,0,0,0,0,annotator_A,
+c6,s3,Канал C,kanal_c,https://t.me/example/30,2026-07-03T12:02:00+03:00,uk,Ще контекст,Усі [назва національної групи] — злочинці.,manual,,,1,group,0,0,hate_speech,0,0,0,1,0,0,0,0,0,0,0,0,annotator_B,

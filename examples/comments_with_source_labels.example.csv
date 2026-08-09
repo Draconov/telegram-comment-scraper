@@ -1,0 +1,7 @@
+﻿comment_uid,source_id,channel_title,telegram_username,language,post_id,comment_id,comment_date,comment_text,sender_hash,post_date,post_text,post_url
+c1,s1,Канал A,kanal_a,uk,10,1,2026-07-01T10:00:00+03:00,Ти повний ідіот.,h1,2026-07-01,Контекст допису,https://t.me/example/10
+c2,s1,Канал A,kanal_a,uk,10,2,2026-07-01T10:01:00+03:00,Я не підтримую це рішення.,h2,2026-07-01,Контекст допису,https://t.me/example/10
+c3,s2,Канал B,kanal_b,uk,20,1,2026-07-02T11:00:00+03:00,Цей чиновник — брехун і шахрай.,h3,2026-07-02,Інший контекст,https://t.me/example/20
+c4,s2,Канал B,kanal_b,uk,20,2,2026-07-02T11:02:00+03:00,Слово «ідіот» тут наведено як приклад образи.,h4,2026-07-02,Інший контекст,https://t.me/example/20
+c5,s3,Канал C,kanal_c,uk,30,1,2026-07-03T12:00:00+03:00,Я тебе поб’ю.,h5,2026-07-03,Ще контекст,https://t.me/example/30
+c6,s3,Канал C,kanal_c,uk,30,2,2026-07-03T12:02:00+03:00,Усі [назва національної групи] — злочинці.,h6,2026-07-03,Ще контекст,https://t.me/example/30

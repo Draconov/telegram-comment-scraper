@@ -61,3 +61,12 @@ dist/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Private research datasets / provenance
+research/private/
+research/dataset/ua_off_500.csv
+research/dataset/ua_off_500_sample_50.csv
+research/evaluation/**/false_positives.csv
+research/evaluation/**/false_negatives.csv
+research/evaluation/**/annotator_disagreements.csv
+

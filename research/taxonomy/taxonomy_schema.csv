@@ -1,0 +1,26 @@
+﻿level,field,allowed_value,description
+1,level_1_offensiveness,offensive,Message functions as explicit offensive discourse.
+1,level_1_offensiveness,non_offensive,Message is not offensive in context.
+2,level_2_target,individual,One person is targeted.
+2,level_2_target,group,A collective is targeted.
+2,level_2_target,individual_related_to_group,One person is attacked through a group identity/stereotype/slur.
+2,level_2_target,other,"Institution, event/object, self, diffuse or other target."
+3,level_3_target_presence,present,Target is directly addressed/participating as addressee.
+3,level_3_target_presence,absent,Target is discussed or otherwise not participating as addressee.
+4,level_4_vulgarity,vulgar,Contains vulgar/obscene/cursing language.
+4,level_4_vulgarity,non_vulgar,No vulgar/obscene/cursing language.
+5,level_5_offense_type,insult,"Belittling, ridicule, contempt or direct abuse."
+5,level_5_offense_type,hate_speech,Group/protected-characteristic hostility or generalization.
+5,level_5_offense_type,discrediting,"Attack on reputation, integrity, competence or reliability."
+5,level_5_offense_type,threat,"Threat, advocacy, wish, celebration or approval of harm/damage."
+6,level_6_aspects,racism_ethnicity,Race/ethnicity-based offense.
+6,level_6_aspects,xenophobia_nationality,Nationality/out-group offense.
+6,level_6_aspects,homophobia,Sexual-orientation-based offense.
+6,level_6_aspects,sexism,Gender/sex-based offense.
+6,level_6_aspects,religious_offense,Religious/blasphemous/devil-based offense.
+6,level_6_aspects,ageism,Age-based offense.
+6,level_6_aspects,ableism,Disability/perceived-capability offense.
+6,level_6_aspects,classism,Social/economic/educational-status offense.
+6,level_6_aspects,ideologism,Political/ideological offense.
+6,level_6_aspects,dehumanization,Animalization/objectification/dehumanization.
+6,level_6_aspects,other,Other explicit offensive aspect.

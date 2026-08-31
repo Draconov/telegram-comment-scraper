@@ -1,0 +1,50 @@
+{
+  "dataset_name": "UA-OFF-500",
+  "version": "1.0-development",
+  "texts": 500,
+  "source_validation_offensive_pool": 549,
+  "selection_seed": 20260901,
+  "sources_pseudonymized": 33,
+  "message_type_counts": {
+    "comment": 475,
+    "post": 25
+  },
+  "lexicon_v1_confusion_counts": {
+    "tp": 347,
+    "fn": 153
+  },
+  "level_2_target_counts": {
+    "individual": 161,
+    "other": 151,
+    "group": 145,
+    "individual_related_to_group": 43
+  },
+  "level_3_target_presence_counts": {
+    "absent": 285,
+    "present": 215
+  },
+  "level_4_vulgarity_counts": {
+    "vulgar": 367,
+    "non_vulgar": 133
+  },
+  "level_5_offense_type_counts": {
+    "insult": 343,
+    "hate_speech": 73,
+    "threat": 69,
+    "discrediting": 15
+  },
+  "level_6_aspect_counts": {
+    "other": 292,
+    "homophobia": 36,
+    "racism_ethnicity": 10,
+    "xenophobia_nationality": 50,
+    "ageism": 4,
+    "ableism": 48,
+    "ideologism": 14,
+    "classism": 12,
+    "dehumanization": 40,
+    "sexism": 18,
+    "religious_offense": 7
+  },
+  "annotation_origin": "contextual validation labels plus deterministic taxonomy mapping rules; not independent human dual annotation"
+}

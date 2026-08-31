@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "metrics_version": "1.0.0",
+  "calculated_at": "2026-09-01T00:10:27.288933+03:00",
+  "annotations_file": "validation_sample_annotator_A.csv",
+  "key_file": "validation_sample_key.csv",
+  "annotation_status": {
+    "total_rows": 1000,
+    "evaluated_binary_rows": 996,
+    "uncertain_rows_excluded": 4,
+    "unlabelled_rows_excluded": 0
+  },
+  "unweighted_metrics": {
+    "true_positive": 381,
+    "false_positive": 18,
+    "false_negative": 168,
+    "true_negative": 429,
+    "precision": 0.954887,
+    "recall": 0.693989,
+    "specificity": 0.959732,
+    "accuracy": 0.813253,
+    "f1": 0.803797
+  },
+  "weighted_population_estimates": {
+    "true_positive": 5219.41776,
+    "false_positive": 190.18224,
+    "false_negative": 29868.77753,
+    "true_negative": 68769.079613,
+    "precision": 0.964844,
+    "recall": 0.148751,
+    "specificity": 0.997242,
+    "accuracy": 0.711103,
+    "f1": 0.257762
+  },
+  "interpretation_note": "Use weighted_population_estimates for the stratified sample. Precision estimates how often a dictionary match is truly offensive in context; recall estimates how much contextual offensiveness is detected by the dictionary.",
+  "inter_annotator_agreement": {
+    "n": 200,
+    "observed_agreement": 0.985,
+    "cohens_kappa": 0.969071,
+    "categories": [
+      "non_offensive",
+      "offensive",
+      "uncertain"
+    ]
+  }
+}

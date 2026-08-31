@@ -1,0 +1,13 @@
+﻿primary_aspect,evaluated_matched_messages,true_positive,false_positive,precision
+Sexual vulgarity,91,87,4,0.956044
+Profanity / Vulgarity,83,83,0,1.0
+Obfuscated offensive form,46,44,2,0.956522
+Misogyny / Sexism,40,39,1,0.975
+General insult,31,29,2,0.935484
+Ableism / Intelligence insult,24,22,2,0.916667
+Dehumanization / Animalization,22,21,1,0.954545
+Scatological vulgarity,18,17,1,0.944444
+Homophobia,16,16,0,1.0
+Religious / devil-based insult,12,8,4,0.666667
+Classism / Social status insult,11,10,1,0.909091
+Threat / Harm,5,5,0,1.0

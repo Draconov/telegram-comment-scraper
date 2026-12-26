@@ -17,6 +17,19 @@ import matplotlib.pyplot as plt
 p=argparse.ArgumentParser(); p.add_argument('archive', help='Path to an extracted export directory or ZIP archive'); p.add_argument('--out',default='results'); p.add_argument('--full',action='store_true'); p.add_argument('--uk-model',default='youscan/ukr-roberta-base'); p.add_argument('--reviewed-csv'); args=p.parse_args()
 out=pathlib.Path(args.out); out.mkdir(parents=True,exist_ok=True); (out/'figures').mkdir(exist_ok=True)
 def save(d,n): d.to_csv(out/n,index=False,encoding='utf-8-sig')
+
+def json_default(value):
+    """Serialize metadata containers returned by different library versions."""
+    if isinstance(value, (set, frozenset)):
+        return sorted(value, key=str)
+    if isinstance(value, np.generic):
+        return value.item()
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    if isinstance(value, pathlib.Path):
+        return str(value)
+    raise TypeError(f'Object of type {type(value).__name__} is not JSON serializable')
+
 input_path = pathlib.Path(args.archive).expanduser().resolve()
 if input_path.is_dir():
     input_kind = 'folder'
@@ -104,6 +117,9 @@ def iter_representations():
         return
     import torch
     from transformers import AutoTokenizer, AutoModel
+    from huggingface_hub import hf_hub_download
+    from safetensors import safe_open
+    torch.manual_seed(42)
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     for name, checkpoint in [('mBERT', 'bert-base-multilingual-cased'), ('UkrBERT', args.uk_model)]:
         # The original YouScan main branch has legacy pickle weights.
@@ -111,7 +127,45 @@ def iter_representations():
         revision = 'refs/pr/2' if checkpoint == 'youscan/ukr-roberta-base' else 'main'
         print(f'Loading {name}: {checkpoint} ({revision}) on {device}', flush=True)
         tok = AutoTokenizer.from_pretrained(checkpoint, revision=revision)
-        model = AutoModel.from_pretrained(checkpoint, revision=revision, use_safetensors=True)
+        model, loading_info = AutoModel.from_pretrained(
+            checkpoint, revision=revision, use_safetensors=True,
+            output_loading_info=True,
+        )
+        missing = set(loading_info.get('missing_keys', []))
+        mismatched = loading_info.get('mismatched_keys', [])
+        errors = loading_info.get('error_msgs', [])
+        restored_key = None
+        resolved_revision = getattr(model.config, '_commit_hash', None)
+        # The YouScan conversion may retain the tied MLM decoder weight rather
+        # than the duplicate encoder input embedding. Never silently accept a
+        # newly initialized input embedding. Restore only the exact saved tensor.
+        embedding_keys = {'embeddings.word_embeddings.weight',
+                          'roberta.embeddings.word_embeddings.weight'}
+        if missing and missing.issubset(embedding_keys) and checkpoint == 'youscan/ukr-roberta-base':
+            if not getattr(model.config, 'tie_word_embeddings', False):
+                raise RuntimeError('Checkpoint does not declare tied word embeddings; cannot restore safely.')
+            weight_path = hf_hub_download(checkpoint, 'model.safetensors', revision=revision)
+            resolved_revision = pathlib.Path(weight_path).parent.name
+            with safe_open(weight_path, framework='pt', device='cpu') as archive:
+                candidates = ('roberta.embeddings.word_embeddings.weight',
+                              'embeddings.word_embeddings.weight', 'lm_head.decoder.weight')
+                restored_key = next((key for key in candidates if key in archive.keys()), None)
+                if restored_key is None:
+                    raise RuntimeError('No saved input embedding or tied decoder tensor found.')
+                weight = archive.get_tensor(restored_key)
+            destination = model.get_input_embeddings().weight
+            if weight.shape != destination.shape or not torch.isfinite(weight).all().item():
+                raise RuntimeError('Saved embedding has incorrect shape or nonfinite values.')
+            with torch.no_grad():
+                expected = weight.to(device=destination.device, dtype=destination.dtype)
+                destination.copy_(expected)
+                if not torch.equal(destination, expected):
+                    raise RuntimeError('Restored embedding failed exact tensor comparison.')
+            missing.clear()
+            print(f'{name}: restored pretrained input embeddings from {restored_key}; tensor verified', flush=True)
+        if missing or mismatched or errors:
+            raise RuntimeError(f'{name}: incomplete pretrained model: missing={sorted(missing)}, mismatched={mismatched}, errors={errors}')
+        print(f'{name}: pretrained loading checks passed', flush=True)
         model.to(device).eval()
         em = []
         with torch.inference_mode():
@@ -124,8 +178,11 @@ def iter_representations():
                     print(f'{name} embeddings: {min(start+16, len(texts))}/{len(texts)}', flush=True)
                 del batch, h, m
         M = np.concatenate(em)
+        if M.shape[0] != len(texts) or not np.isfinite(M).all():
+            raise RuntimeError(f'{name}: invalid embedding matrix {M.shape}')
         np.save(out/f'{name}.npy', M)
-        models.append({'representation': name, 'checkpoint': checkpoint, 'requested_revision': revision, 'pooling': 'attention-mask mean pooling', 'revision': getattr(model.config, '_commit_hash', None), 'max_length': 512, 'use_safetensors': True})
+        models.append({'representation': name, 'checkpoint': checkpoint, 'requested_revision': revision, 'pooling': 'attention-mask mean pooling', 'revision': resolved_revision, 'max_length': 512, 'use_safetensors': True, 'restored_embedding_key': restored_key, 'missing_keys_after_validation': sorted(missing), 'mismatched_keys': mismatched})
+        (out/'model_loading_metadata.json').write_text(json.dumps(models, indent=2, ensure_ascii=False, default=json_default), encoding='utf8')
         del model, tok
         if device == 'cuda':
             torch.cuda.empty_cache()
@@ -173,5 +230,5 @@ for name,M in iter_representations():
         print('finished',name,dim,flush=True); save(pd.DataFrame(metrics),'classification_metrics.csv'); save(pd.DataFrame(preds),'test_predictions.csv'); save(pd.DataFrame(splits),'splits.csv')
     save_confusions()
 save(pd.DataFrame(sizes),'representation_sizes.csv'); save(pd.DataFrame(sims),'cosine_similarity.csv')
-meta={'input_kind':input_kind,'archive_sha256':hashlib.sha256(input_path.read_bytes()).hexdigest() if input_kind=='zip' else None,'input_files':input_files,'input':'annotations 2/validation_sample_annotator_A.csv','original_rows':len(x),'eligible_rows':len(d),'exclusions':x.Exclusion.value_counts().to_dict(),'source_count':d.Source.nunique(),'label_counts':{q:d[q].value_counts().to_dict() for q in ['OFF','TYPE','TARGET']},'high_priority_review':int((x.Review_priority=='HIGH').sum()),'tokenizer':tokenizer_name,'models':models,'seed':42,'versions':{'spacy':version('spacy'),'sklearn':version('scikit-learn'),'xgboost':version('xgboost')},'provenance':status,'limitations':'Existing archive provenance conflicts with earlier documentation. TYPE/TARGET derived programmatically unless reviewed CSV supplied. Source/date invalid rows and uncertain labels excluded; normalized duplicates removed; near duplicates and thread/source dependence not controlled. Full-corpus vectorizers for descriptive analysis, train-only for classification.'}; (out/'run_manifest.json').write_text(json.dumps(meta,indent=2,ensure_ascii=False),encoding='utf8'); print('DONE',flush=True)
+meta={'input_kind':input_kind,'archive_sha256':hashlib.sha256(input_path.read_bytes()).hexdigest() if input_kind=='zip' else None,'input_files':input_files,'input':'annotations 2/validation_sample_annotator_A.csv','original_rows':len(x),'eligible_rows':len(d),'exclusions':x.Exclusion.value_counts().to_dict(),'source_count':d.Source.nunique(),'label_counts':{q:d[q].value_counts().to_dict() for q in ['OFF','TYPE','TARGET']},'high_priority_review':int((x.Review_priority=='HIGH').sum()),'tokenizer':tokenizer_name,'models':models,'seed':42,'versions':{'spacy':version('spacy'),'sklearn':version('scikit-learn'),'xgboost':version('xgboost')},'provenance':status,'limitations':'Existing archive provenance conflicts with earlier documentation. TYPE/TARGET derived programmatically unless reviewed CSV supplied. Source/date invalid rows and uncertain labels excluded; normalized duplicates removed; near duplicates and thread/source dependence not controlled. Full-corpus vectorizers for descriptive analysis, train-only for classification.'}; (out/'run_manifest.json').write_text(json.dumps(meta,indent=2,ensure_ascii=False,default=json_default),encoding='utf8'); print('DONE',flush=True)
 

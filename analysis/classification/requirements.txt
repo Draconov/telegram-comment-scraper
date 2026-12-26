@@ -7,3 +7,6 @@ xgboost>=2,<4
 matplotlib
 torch
 transformers
+
+huggingface-hub
+safetensors

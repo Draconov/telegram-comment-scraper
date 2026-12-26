@@ -1,0 +1,26 @@
+name: Offline tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Syntax check
+        run: python -m compileall -q src analysis scripts research/scripts tests research/tests
+      - name: Collection and export tests
+        run: python -m unittest discover -s tests -v
+      - name: Lexicon validation tests
+        run: python -m unittest discover -s analysis/lexicon_validation/tests -v
+      - name: Research summary integrity
+        run: python -m unittest discover -s research/tests -v

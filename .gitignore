@@ -70,3 +70,29 @@ research/evaluation/**/false_positives.csv
 research/evaluation/**/false_negatives.csv
 research/evaluation/**/annotator_disagreements.csv
 
+
+# Classification outputs and local research packages
+*.log
+*.zip
+*.rar
+*.7z
+*.npy
+*.npz
+*_tsne_coordinates.csv
+*_vocabulary.json
+model_loading_metadata.json
+run_manifest.json
+dataset_experimental.csv
+dataset_review.csv
+blind_human_review.csv
+reviewed_labels*.csv
+test_predictions.csv
+splits.csv
+messages_for_annotation.csv
+annotated_messages.csv
+classification_results*/
+private/
+Diploma*.docx
+Research_Progress_Notes*.docx
+Classification_Research_Addendum*.docx
+Ukrainian_Offensive_Language_Dataset*.xlsx

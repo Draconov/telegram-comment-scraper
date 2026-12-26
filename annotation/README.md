@@ -1,6 +1,6 @@
 # Annotation module
 
-This directory contains the canonical annotation specification and templates for the Ukrainian offensive-language dataset.
+This directory contains the fine-grained annotation specification and templates for the Ukrainian offensive-language dataset.
 
 ## Files
 
@@ -61,3 +61,5 @@ python scripts\annotation_statistics.py `
 ## Important methodological rule
 
 `matched_term` and `matched_lexicon_category` are **retrieval metadata**. They must never be copied automatically into gold annotation labels. The human annotator labels the complete comment in context.
+
+For the separate historical contextual validation codebook see [lexicon validation guidelines](../analysis/lexicon_validation/ANNOTATION_GUIDELINES.md). For the OFF/TYPE/TARGET hierarchy used in the completed classification run see [classification methodology](../analysis/classification/README.md). These schemes are related but not identical.

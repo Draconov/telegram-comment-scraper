@@ -1,7 +1,7 @@
 # UA-OFF-500 Dataset Card
 
 ## Summary
-`UA-OFF-500` is a 500-text Ukrainian Telegram offensive-language research subset constructed from the validated sample produced by the Telegram comment scraper project.
+`UA-OFF-500` is a 500-text Ukrainian Telegram offensive-language research subset constructed from the contextual reference sample produced by the Telegram comment scraper project.
 
 The design is inspired by FARAD-500: a fixed-size set of offensive texts annotated across six explicit taxonomy levels.
 
@@ -26,9 +26,11 @@ Selection was stratified by original usage type, original offensive aspect, mess
 - `level_5_offense_type`
 - `level_6_aspects`
 
-Original validation labels are retained for traceability.
+Original validation labels are retained for traceability. The six taxonomy fields are derived using documented mapping rules; the archived reference-label provenance requires verification. This is a development resource, not an independently verified gold standard. It is not the mixed 980-message classification dataset.
 
 ## Privacy
 The research CSV pseudonymizes channel/source names and removes direct Telegram URLs. A separate private provenance map is stored under `private/` and should not be committed to a public repository.
 
 Message text can itself be searchable and potentially re-identifiable. Therefore the GitHub-ready package generated alongside this research package contains metadata rather than the full 500 real texts.
+
+The public metadata includes record identifiers, text hashes, lengths and matched terms. It is text-free, not necessarily anonymous; assess linkage risk before redistribution. See [data access](../../docs/data-access.md).

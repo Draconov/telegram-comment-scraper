@@ -14,7 +14,7 @@ It uses only the Python standard library.
 
 The previous analyzer passed `text.splitlines()` to `csv.DictReader`. Valid Telegram messages can contain embedded line breaks. Splitting first can break rows and place pieces of message text into columns such as `source`. Version 2 reads the intact CSV stream with `newline=""`.
 
-Your previous analysis should therefore remain archived as a baseline, but final thesis statistics should be generated again with this version.
+Preserve historical runs and compare new exports separately. The reported historical run still has unresolved CSV diagnostics and a 15-comment discrepancy between its analyzer and collection manifest. Do not silently replace its statistics.
 
 ## Files
 
@@ -187,7 +187,7 @@ The test covers multiline comments, source normalization, longest-match behavior
 Report separately:
 
 - percentage of messages containing at least one dictionary term;
-- contextual precision, recall, and F1 from manual validation;
+- contextual precision, recall, and F1 relative to documented reference labels;
 - number of comments and posts;
 - dictionary version and SHA-256 hash;
 - matching mode and lack of automatic lemmatization;
@@ -195,3 +195,5 @@ Report separately:
 - limitations: context dependence, spelling variation, sarcasm, quotation, and incomplete recall.
 
 Do not state that every dictionary match is offensive. State that the dictionary detected candidate messages, which were then contextually validated.
+
+For comparative OFF/TYPE/TARGET classification, see [the separate classification workflow](../classification/README.md). The historical weighted lexical baseline is not directly comparable to the unweighted supervised holdout results.

@@ -1,0 +1,5 @@
+﻿representation,rows,dimensions
+ngrams,980,37687
+tfidf,980,8223
+mBERT,980,768
+UkrBERT,980,768

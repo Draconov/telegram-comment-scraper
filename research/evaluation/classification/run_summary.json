@@ -1,0 +1,67 @@
+{
+  "original_rows": 1000,
+  "eligible_rows": 980,
+  "exclusions": {
+    "": 980,
+    "Invalid source/date": 13,
+    "Uncertain OFF": 4,
+    "Duplicate normalized text": 3
+  },
+  "source_count": 50,
+  "label_counts": {
+    "OFF": {
+      "O": 549,
+      "N": 431
+    },
+    "TYPE": {
+      "TIN": 498,
+      "NA": 431,
+      "UNT": 51
+    },
+    "TARGET": {
+      "NA": 482,
+      "IND": 225,
+      "GRP": 157,
+      "OTH": 116
+    }
+  },
+  "high_priority_review": 180,
+  "tokenizer": "uk_core_news_sm",
+  "models": [
+    {
+      "representation": "mBERT",
+      "checkpoint": "bert-base-multilingual-cased",
+      "requested_revision": "main",
+      "pooling": "attention-mask mean pooling",
+      "revision": null,
+      "max_length": 512,
+      "use_safetensors": true,
+      "restored_embedding_key": null,
+      "missing_keys_after_validation": [],
+      "mismatched_keys": []
+    },
+    {
+      "representation": "UkrBERT",
+      "checkpoint": "youscan/ukr-roberta-base",
+      "requested_revision": "refs/pr/2",
+      "pooling": "attention-mask mean pooling",
+      "revision": "046a7d622a731366294c669161a3a340b9159435",
+      "max_length": 512,
+      "use_safetensors": true,
+      "restored_embedding_key": "lm_head.decoder.weight",
+      "missing_keys_after_validation": [],
+      "mismatched_keys": []
+    }
+  ],
+  "seed": 42,
+  "versions": {
+    "spacy": "3.8.21",
+    "sklearn": "1.10.0",
+    "xgboost": "3.5.0"
+  },
+  "provenance": "Archived OFF; provisional TYPE/TARGET mapping; provenance not independently verified",
+  "limitations": "Existing archive provenance conflicts with earlier documentation. TYPE/TARGET derived programmatically unless reviewed CSV supplied. Source/date invalid rows and uncertain labels excluded; normalized duplicates removed; near duplicates and thread/source dependence not controlled. Full-corpus vectorizers for descriptive analysis, train-only for classification.",
+  "source_run": "classification_results_final",
+  "script_sha256": "d51945a94db9ad36c4a51ceac10a3296854ba2a59a610958d52426682a99830f",
+  "annotation_review": "No reviewed CSV supplied; provenance and hierarchical labels require verification."
+}

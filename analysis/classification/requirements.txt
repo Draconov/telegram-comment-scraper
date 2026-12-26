@@ -1,0 +1,9 @@
+numpy
+pandas
+scipy
+spacy>=3.8,<4
+scikit-learn>=1.5,<2
+xgboost>=2,<4
+matplotlib
+torch
+transformers

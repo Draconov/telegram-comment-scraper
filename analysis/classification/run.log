@@ -1,0 +1,10 @@
+dataset 980 {'OFF': {'O': 549, 'N': 431}, 'TYPE': {'TIN': 498, 'NA': 431, 'UNT': 51}, 'TARGET': {'NA': 482, 'IND': 225, 'GRP': 157, 'OTH': 116}}
+representation ngrams (980, 37687)
+finished ngrams OFF
+finished ngrams TYPE
+finished ngrams TARGET
+representation tfidf (980, 8223)
+finished tfidf OFF
+finished tfidf TYPE
+finished tfidf TARGET
+DONE

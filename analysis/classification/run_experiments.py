@@ -14,8 +14,21 @@ from xgboost import XGBClassifier
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-p=argparse.ArgumentParser(); p.add_argument('archive', help='Path to an extracted export directory or ZIP archive'); p.add_argument('--out',default='results'); p.add_argument('--full',action='store_true'); p.add_argument('--uk-model',default='youscan/ukr-roberta-base'); p.add_argument('--reviewed-csv'); args=p.parse_args()
-out=pathlib.Path(args.out); out.mkdir(parents=True,exist_ok=True); (out/'figures').mkdir(exist_ok=True)
+p=argparse.ArgumentParser(); p.add_argument('archive', help='Historical export directory/ZIP or standard labeled CSV (see --input-format)'); p.add_argument('--out',default='results'); p.add_argument('--full',action='store_true'); p.add_argument('--uk-model',default='youscan/ukr-roberta-base'); p.add_argument('--reviewed-csv'); p.add_argument('--input-format', choices=['legacy-archive','labeled-csv'], default='legacy-archive'); p.add_argument('--profile', type=pathlib.Path, help='Language profile JSON (required for labeled CSV)'); p.add_argument('--annotation-path', default='annotations 2/validation_sample_annotator_A.csv'); p.add_argument('--key-path', default='validation_sample_2026-08-24_20-10-18/validation_sample_key.csv'); args=p.parse_args()
+if args.input_format == 'labeled-csv' and args.profile is None: p.error('--profile is required with --input-format labeled-csv')
+if args.profile and args.input_format != 'labeled-csv': p.error('Use labeled-csv mode with a custom profile; legacy mode is the historical Ukrainian adapter.')
+profile_path=args.profile or pathlib.Path(__file__).with_name('profiles')/'ukrainian.json'
+profile=json.loads(profile_path.read_text(encoding='utf-8'))
+required_profile={'language','spacy_language','spacy_model','multilingual_checkpoint','multilingual_revision','language_checkpoint','language_revision'}
+if set(profile)!=required_profile or any(not isinstance(v,str) or not v.strip() for v in profile.values()): p.error('Profile must contain exactly the seven nonempty string fields documented in the README.')
+if not args.profile:
+    profile['language_checkpoint']=args.uk_model
+    profile['language_revision']='refs/pr/2' if args.uk_model=='youscan/ukr-roberta-base' else 'main'
+local_rep='UkrBERT' if not args.profile else 'LanguageBERT'
+
+out=pathlib.Path(args.out); 
+if out.exists() and any(out.iterdir()): p.error('Choose a fresh, empty output directory to prevent stale artifacts.')
+out.mkdir(parents=True,exist_ok=True); (out/'figures').mkdir(exist_ok=True)
 def save(d,n): d.to_csv(out/n,index=False,encoding='utf-8-sig')
 
 def json_default(value):
@@ -31,7 +44,10 @@ def json_default(value):
     raise TypeError(f'Object of type {type(value).__name__} is not JSON serializable')
 
 input_path = pathlib.Path(args.archive).expanduser().resolve()
-if input_path.is_dir():
+if args.input_format=='labeled-csv':
+    if not input_path.is_file(): p.error('Labeled CSV must be an existing file.')
+    input_kind='labeled-csv'; input_names=[]
+elif input_path.is_dir():
     input_kind = 'folder'
     input_names = sorted(f.relative_to(input_path).as_posix() for f in input_path.rglob('*.csv') if f.is_file())
 elif input_path.is_file() and zipfile.is_zipfile(input_path):
@@ -56,19 +72,39 @@ def read(suffix):
     input_files[suffix] = {'path': name, 'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw)}
     return pd.read_csv(io.BytesIO(raw), keep_default_na=False)
 
-a=read('annotations 2/validation_sample_annotator_A.csv')
-k=read('validation_sample_2026-08-24_20-10-18/validation_sample_key.csv')
-s=read('sources.csv')
-
-x=a.merge(k[['sample_id','source_id','source']],on='sample_id',suffixes=('','_key'),validate='one_to_one'); assert len(x)==len(a) and x.source.eq(x.source_key).all()
-vs=x.source_id.isin(s.source_id); dates=pd.to_datetime(x.date,format='ISO8601',errors='coerce',utc=True); vd=dates.notna()
-x['Source']=x.source_id.str.replace('src_','S',regex=False).where(vs,'UNVERIFIED'); x['Date']=dates.dt.strftime('%Y-%m-%dT%H:%M:%SZ').fillna(''); x['OFF']=x.context_label.map({'offensive':'O','non_offensive':'N','uncertain':'REVIEW'})
-# Proposed mapping, not fresh human annotations: target presence is only a proxy for targeted offense.
-x['TYPE']='NA'; x['TARGET']='NA'; o=x.OFF.eq('O'); t=o & x.target_type.isin(['individual','group','institution','event_or_object']); x.loc[o,'TYPE']='UNT'; x.loc[t,'TYPE']='TIN'; x.loc[t,'TARGET']=x.loc[t,'target_type'].map({'individual':'IND','group':'GRP','institution':'OTH','event_or_object':'OTH'})
-x['Review_priority']=np.where(o & (x.usage_type.isin(['general_profanity','sexual_vulgarity']) | x.target_type.isin(['self','event_or_object','none','uncertain'])),'HIGH',np.where(o,'STANDARD',np.where(x.OFF.eq('REVIEW'),'HIGH','OFF only')))
-status='Archived OFF; provisional TYPE/TARGET mapping; provenance not independently verified'
+if args.input_format == 'labeled-csv':
+    raw=input_path.read_bytes()
+    input_files['labeled_csv']={'path':input_path.name,'sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw)}
+    a=pd.read_csv(io.BytesIO(raw),keep_default_na=False,dtype=str)
+    required={'ID','Text','Source','OFF','TYPE','TARGET'}
+    if not required.issubset(a.columns): raise ValueError(f'Missing CSV fields: {sorted(required-set(a.columns))}')
+    if a.ID.str.strip().eq('').any() or not a.ID.is_unique: raise ValueError('ID must be nonempty and unique.')
+    x=a.rename(columns={'ID':'sample_id','Text':'text'}).copy()
+    if 'Date' not in x: x['Date']=''
+    if 'parent_post_text' not in x: x['parent_post_text']=''
+    if x.Source.str.strip().eq('').any(): raise ValueError('Source must be nonempty; use a pseudonym.')
+    dates=pd.to_datetime(x.Date,format='ISO8601',errors='coerce',utc=True)
+    vs=x.Source.str.strip().ne(''); vd=x.Date.str.strip().eq('')|dates.notna()
+    x['Date']=dates.dt.strftime('%Y-%m-%dT%H:%M:%SZ').fillna('')
+    x['context_label']=x.OFF.map({'O':'offensive','N':'non_offensive','REVIEW':'uncertain'})
+    x['usage_type']=''; x['target_type']=''; x['Review_priority']=np.where(x.OFF.eq('REVIEW'),'HIGH','STANDARD')
+    status='User-supplied hierarchical labels; provenance requires supporting records'
+    if not (x.OFF.isin(['O','N','REVIEW']).all() and x.loc[x.OFF.eq('O'),'TYPE'].isin(['TIN','UNT']).all() and x.loc[~x.OFF.eq('O'),'TYPE'].eq('NA').all() and x.loc[x.TYPE.eq('TIN'),'TARGET'].isin(['IND','GRP','OTH']).all() and x.loc[~x.TYPE.eq('TIN'),'TARGET'].eq('NA').all()): raise ValueError('Invalid OFF/TYPE/TARGET hierarchy; see classification README.')
+else:
+    a=read(args.annotation_path)
+    k=read(args.key_path)
+    s=read('sources.csv')
+    
+    x=a.merge(k[['sample_id','source_id','source']],on='sample_id',suffixes=('','_key'),validate='one_to_one'); assert len(x)==len(a) and x.source.eq(x.source_key).all()
+    vs=x.source_id.isin(s.source_id); dates=pd.to_datetime(x.date,format='ISO8601',errors='coerce',utc=True); vd=dates.notna()
+    x['Source']=x.source_id.str.replace('src_','S',regex=False).where(vs,'UNVERIFIED'); x['Date']=dates.dt.strftime('%Y-%m-%dT%H:%M:%SZ').fillna(''); x['OFF']=x.context_label.map({'offensive':'O','non_offensive':'N','uncertain':'REVIEW'})
+    # Proposed mapping, not fresh human annotations: target presence is only a proxy for targeted offense.
+    x['TYPE']='NA'; x['TARGET']='NA'; o=x.OFF.eq('O'); t=o & x.target_type.isin(['individual','group','institution','event_or_object']); x.loc[o,'TYPE']='UNT'; x.loc[t,'TYPE']='TIN'; x.loc[t,'TARGET']=x.loc[t,'target_type'].map({'individual':'IND','group':'GRP','institution':'OTH','event_or_object':'OTH'})
+    x['Review_priority']=np.where(o & (x.usage_type.isin(['general_profanity','sexual_vulgarity']) | x.target_type.isin(['self','event_or_object','none','uncertain'])),'HIGH',np.where(o,'STANDARD',np.where(x.OFF.eq('REVIEW'),'HIGH','OFF only')))
+    status='Archived OFF; provisional TYPE/TARGET mapping; provenance not independently verified'
 if args.reviewed_csv:
-    rv=pd.read_csv(args.reviewed_csv,keep_default_na=False).set_index('ID'); assert rv.index.is_unique and set(rv.index)==set(x.sample_id)
+    review_raw=pathlib.Path(args.reviewed_csv).read_bytes(); input_files['reviewed_csv']={'path':pathlib.Path(args.reviewed_csv).name,'sha256':hashlib.sha256(review_raw).hexdigest(),'bytes':len(review_raw)}
+    rv=pd.read_csv(io.BytesIO(review_raw),keep_default_na=False,dtype=str).set_index('ID'); assert rv.index.is_unique and set(rv.index)==set(x.sample_id)
     for c in ['OFF','TYPE','TARGET']: x[c]=x.sample_id.map(rv[c])
     assert x.OFF.isin(['O','N','REVIEW']).all() and x.loc[x.OFF.eq('O'),'TYPE'].isin(['TIN','UNT']).all() and x.loc[~x.OFF.eq('O'),'TYPE'].eq('NA').all() and x.loc[x.TYPE.eq('TIN'),'TARGET'].isin(['IND','GRP','OTH']).all() and x.loc[~x.TYPE.eq('TIN'),'TARGET'].eq('NA').all()
     status='Labels supplied in reviewed CSV; provenance requires supporting records'
@@ -76,13 +112,23 @@ normalized=x.text.str.strip().str.replace(r'\s+',' ',regex=True).str.casefold();
 cols=['sample_id','text','Source','Date','OFF','TYPE','TARGET','Included','Exclusion','Review_priority','context_label','usage_type','target_type','Label_status']; allrows=x[cols].rename(columns={'sample_id':'ID','text':'Text'}); save(allrows,'dataset_review.csv'); d=allrows[allrows.Included].reset_index(drop=True); save(d,'dataset_experimental.csv')
 blind=x[['sample_id','text','Source','Date','parent_post_text']].rename(columns={'sample_id':'ID','text':'Text'}).assign(OFF='',TYPE='',TARGET='',notes=''); save(blind,'blind_human_review.csv')
 print('dataset',len(d),{q:d[q].value_counts().to_dict() for q in ['OFF','TYPE','TARGET']},flush=True)
-try: nlp=spacy.load('uk_core_news_sm'); tokenizer_name='uk_core_news_sm'
+try: nlp=spacy.load(profile['spacy_model']); tokenizer_name=profile['spacy_model']
 except OSError:
     if args.full: raise
-    nlp=spacy.blank('uk'); nlp.add_pipe('sentencizer'); tokenizer_name='spaCy blank uk + rule-based sentencizer (fallback)'
+    nlp=spacy.blank(profile['spacy_language']); nlp.add_pipe('sentencizer'); tokenizer_name=f"spaCy blank {profile['spacy_language']} + rule-based sentencizer (fallback)"
 texts=d.Text.tolist()
 if not texts:
     raise ValueError('No eligible messages remain after dataset validation.')
+if nlp.lang != profile['spacy_language']: raise ValueError(f"spaCy language mismatch: {nlp.lang} != {profile['spacy_language']}")
+# Refuse undersized/missing classes before training rather than reporting a misleading complete run.
+for dim, expected in {'OFF':{'O','N'},'TYPE':{'TIN','UNT'},'TARGET':{'IND','GRP','OTH'}}.items():
+    subset=d.loc[d[dim].ne('NA'),dim]; counts=subset.value_counts()
+    if set(counts.index)!=expected or counts.min()<2: raise ValueError(f'{dim}: all expected classes with at least two records required.')
+    try:
+        tr,te=train_test_split(subset,test_size=.2,random_state=42,stratify=subset)
+    except ValueError as exc: raise ValueError(f'{dim}: insufficient records for stratified 80/20 split') from exc
+    if set(tr)!=expected or set(te)!=expected: raise ValueError(f'{dim}: every class must occur in both train and test partitions; collect more examples.')
+if len(texts)<=30: raise ValueError('At least 31 eligible texts are required for t-SNE perplexity 30.')
 docs=list(nlp.pipe(texts,batch_size=64)); tokens=[[t.text.lower() for t in doc if not t.is_space] for doc in docs]; stops=nlp.Defaults.stop_words
 f=pd.DataFrame({'ID':d.ID,'Source':d.Source,'OFF':d.OFF,'TYPE':d.TYPE,'TARGET':d.TARGET,'sentences':[len(list(doc.sents)) for doc in docs],'words':[len(t) for t in tokens],'characters':[len(t) for t in texts],'unique_words':[len(set(t)) for t in tokens]}); save(f,'text_statistics.csv')
 stats=[]
@@ -121,10 +167,9 @@ def iter_representations():
     from safetensors import safe_open
     torch.manual_seed(42)
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
-    for name, checkpoint in [('mBERT', 'bert-base-multilingual-cased'), ('UkrBERT', args.uk_model)]:
+    for name, checkpoint, revision in [('mBERT', profile['multilingual_checkpoint'], profile['multilingual_revision']), (local_rep, profile['language_checkpoint'], profile['language_revision'])]:
         # The original YouScan main branch has legacy pickle weights.
         # Use the Hugging Face safetensors conversion branch instead.
-        revision = 'refs/pr/2' if checkpoint == 'youscan/ukr-roberta-base' else 'main'
         print(f'Loading {name}: {checkpoint} ({revision}) on {device}', flush=True)
         tok = AutoTokenizer.from_pretrained(checkpoint, revision=revision)
         model, loading_info = AutoModel.from_pretrained(
@@ -141,7 +186,7 @@ def iter_representations():
         # newly initialized input embedding. Restore only the exact saved tensor.
         embedding_keys = {'embeddings.word_embeddings.weight',
                           'roberta.embeddings.word_embeddings.weight'}
-        if missing and missing.issubset(embedding_keys) and checkpoint == 'youscan/ukr-roberta-base':
+        if missing and missing.issubset(embedding_keys) and checkpoint == 'youscan/ukr-roberta-base' and revision == 'refs/pr/2':
             if not getattr(model.config, 'tie_word_embeddings', False):
                 raise RuntimeError('Checkpoint does not declare tied word embeddings; cannot restore safely.')
             weight_path = hf_hub_download(checkpoint, 'model.safetensors', revision=revision)
@@ -190,7 +235,7 @@ def iter_representations():
 fig,axes=plt.subplots(1,3,figsize=(12,4))
 for ax,dim in zip(axes,['OFF','TYPE','TARGET']):
     c=d.loc[d[dim]!='NA',dim].value_counts().sort_index(); ax.bar(c.index,c.values,color='#487b9e'); ax.bar_label(ax.containers[0]); ax.set_title(dim); ax.set_ylabel('Messages')
-fig.suptitle('Experimental dataset – provisional hierarchical labels'); fig.tight_layout(); fig.savefig(out/'figures/class_distribution.png',dpi=180); plt.close(fig)
+fig.suptitle('Experimental dataset – provisional hierarchical labels' if not args.profile else 'Experimental dataset – hierarchical labels'); fig.tight_layout(); fig.savefig(out/'figures/class_distribution.png',dpi=180); plt.close(fig)
 def save_confusions():
     from sklearn.metrics import confusion_matrix
     cm_rows=[]
@@ -230,5 +275,5 @@ for name,M in iter_representations():
         print('finished',name,dim,flush=True); save(pd.DataFrame(metrics),'classification_metrics.csv'); save(pd.DataFrame(preds),'test_predictions.csv'); save(pd.DataFrame(splits),'splits.csv')
     save_confusions()
 save(pd.DataFrame(sizes),'representation_sizes.csv'); save(pd.DataFrame(sims),'cosine_similarity.csv')
-meta={'input_kind':input_kind,'archive_sha256':hashlib.sha256(input_path.read_bytes()).hexdigest() if input_kind=='zip' else None,'input_files':input_files,'input':'annotations 2/validation_sample_annotator_A.csv','original_rows':len(x),'eligible_rows':len(d),'exclusions':x.Exclusion.value_counts().to_dict(),'source_count':d.Source.nunique(),'label_counts':{q:d[q].value_counts().to_dict() for q in ['OFF','TYPE','TARGET']},'high_priority_review':int((x.Review_priority=='HIGH').sum()),'tokenizer':tokenizer_name,'models':models,'seed':42,'versions':{'spacy':version('spacy'),'sklearn':version('scikit-learn'),'xgboost':version('xgboost')},'provenance':status,'limitations':'Existing archive provenance conflicts with earlier documentation. TYPE/TARGET derived programmatically unless reviewed CSV supplied. Source/date invalid rows and uncertain labels excluded; normalized duplicates removed; near duplicates and thread/source dependence not controlled. Full-corpus vectorizers for descriptive analysis, train-only for classification.'}; (out/'run_manifest.json').write_text(json.dumps(meta,indent=2,ensure_ascii=False,default=json_default),encoding='utf8'); print('DONE',flush=True)
+meta={'input_kind':input_kind,'archive_sha256':hashlib.sha256(input_path.read_bytes()).hexdigest() if input_kind=='zip' else None,'input_files':input_files,'input':args.annotation_path if input_kind!='labeled-csv' else 'labeled_csv','language':profile['language'],'language_profile':profile,'input_format':args.input_format,'script_sha256':hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest(),'original_rows':len(x),'eligible_rows':len(d),'exclusions':x.Exclusion.value_counts().to_dict(),'source_count':d.Source.nunique(),'label_counts':{q:d[q].value_counts().to_dict() for q in ['OFF','TYPE','TARGET']},'high_priority_review':int((x.Review_priority=='HIGH').sum()),'tokenizer':tokenizer_name,'models':models,'seed':42,'versions':{'spacy':version('spacy'),'sklearn':version('scikit-learn'),'xgboost':version('xgboost')},'provenance':status,'limitations':('Existing archive provenance conflicts with earlier documentation. TYPE/TARGET derived programmatically unless reviewed CSV supplied. ' if not args.profile else 'User-supplied label provenance requires supporting records. ')+'Source/date invalid rows and uncertain labels excluded; normalized duplicates removed; near duplicates and thread/source dependence not controlled. Full-corpus vectorizers for descriptive analysis, train-only for classification.'}; (out/'run_manifest.json').write_text(json.dumps(meta,indent=2,ensure_ascii=False,default=json_default),encoding='utf8'); print('DONE',flush=True)
 

@@ -1,2 +1,2 @@
 source_id,channel_title,channel_url,telegram_username,language,source_type,topic_label,toxicity_expected,notes,active
-example_001,Example public channel,https://t.me/examplechannel,@examplechannel,uk,news,general,unknown,Replace this row in your local sources.csv,true
+example_001,Example public channel,https://t.me/examplechannel,@examplechannel,en,news,general,unknown,Replace this row in your local sources.csv,true

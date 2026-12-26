@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="340" viewBox="0 0 720 340" role="img" aria-label="Hierarchical class distribution">
+<rect width="720" height="340" fill="white"/>
+<g font-family="Arial, sans-serif" font-size="15" fill="#243447">
+<text x="16" y="28" font-weight="bold">OFF</text>
+<rect x="112.000" y="9" width="219.898" height="24" fill="#365b82"/>
+<rect x="331.898" y="9" width="280.102" height="24" fill="#7399b9"/>
+<text x="16" y="57">N: 431   ·   O: 549</text>
+<text x="16" y="133" font-weight="bold">TYPE</text>
+<rect x="112.000" y="114" width="453.552" height="24" fill="#365b82"/>
+<rect x="565.552" y="114" width="46.448" height="24" fill="#7399b9"/>
+<text x="16" y="162">TIN: 498   ·   UNT: 51</text>
+<text x="16" y="238" font-weight="bold">TARGET</text>
+<rect x="112.000" y="219" width="157.631" height="24" fill="#365b82"/>
+<rect x="269.631" y="219" width="225.904" height="24" fill="#7399b9"/>
+<rect x="495.534" y="219" width="116.466" height="24" fill="#b9c9d9"/>
+<text x="16" y="267">GRP: 157   ·   IND: 225   ·   OTH: 116</text>
+</g>
+</svg>

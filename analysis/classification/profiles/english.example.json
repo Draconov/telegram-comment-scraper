@@ -1,0 +1,9 @@
+{
+  "language": "en",
+  "spacy_language": "en",
+  "spacy_model": "en_core_web_sm",
+  "multilingual_checkpoint": "bert-base-multilingual-cased",
+  "multilingual_revision": "main",
+  "language_checkpoint": "bert-base-uncased",
+  "language_revision": "main"
+}

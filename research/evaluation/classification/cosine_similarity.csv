@@ -1,4 +1,4 @@
-﻿representation,comparison,pairs,mean_cosine
+representation,comparison,pairs,mean_cosine
 ngrams,O vs N,236619,0.031503453604720476
 ngrams,Within O,150426,0.04390473993982188
 ngrams,Within N,92665,0.02495277021989915

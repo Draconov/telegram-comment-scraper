@@ -1,24 +1,30 @@
-# Comparative classification results
+# Ukrainian case study — comparative classification results
 
-Text-free aggregate snapshot of the completed `classification_results_final` export. The full run and original dataset remain restricted. This folder contains no raw messages, per-message identifiers, private source mappings, prediction records or feature vectors.
+<!-- BEGIN GENERATED: classification -->
+Text-free aggregate snapshot of selected completed run `classification_results_final`.
 
 ## Dataset and design
 
-980 eligible messages from 50 pseudonymized sources: 549 O and 431 N. TYPE: 498 TIN / 51 UNT. TARGET: 225 IND / 157 GRP / 116 OTH. The labels are conditional on archived contextual annotations; TYPE/TARGET were derived using existing target fields, with no reviewed CSV supplied. The 20 exclusions and checkpoint details are recorded in `run_summary.json`.
+980 eligible messages from 50 pseudonymized sources: 549 O and 431 N. TYPE: 498 TIN / 51 UNT. TARGET: 225 IND / 157 GRP / 116 OTH. No reviewed CSV supplied; provenance and hierarchical labels require verification.
 
-![Class counts for the three label dimensions](figures/class_distribution.png)
+![Class counts for the three label dimensions](figures/class_distribution.svg)
 
-All four representations were evaluated with RF and XGB on OFF, TYPE and TARGET. Stratified test splits use 20% of the applicable dataset and seed 42; the corresponding test sizes are 196, 110 and 100. Metrics are unweighted sample accuracy and macro precision, recall and F1. See [the full experimental guide](../../../analysis/classification/README.md).
+Representations: N-grams (37,687), TF-IDF (8,223), mBERT (768), UkrBERT (768). Test sizes: OFF: 196, TYPE: 110, TARGET: 100. The 24 RF/XGB configurations use stratified 80/20 splits (seed 42); metrics are sample accuracy and macro precision, recall and F1. See [the full experimental guide](../../../analysis/classification/README.md).
 
 ## Best observed configurations
 
 | Task | Representation | Classifier | Accuracy | Macro-F1 |
 |---|---|---|---:|---:|
-| OFF | mBERT | RF | 0.7908 | 0.7847 |
-| TYPE | TF-IDF | XGB | 0.9091 | 0.7475 |
-| TARGET | mBERT | XGB | 0.5900 | 0.5308 |
+| OFF | mBERT | Random Forest | 0.7908 | 0.7847 |
+| TYPE | TF-IDF | XGBoost | 0.9091 | 0.7475 |
+| TARGET | mBERT | XGBoost | 0.5900 | 0.5308 |
 
-No representation is best across all three tasks. The scores are from one stratified holdout split, not repeated cross-validation. The TYPE majority-class accuracy is approximately 0.9091, so accuracy alone is misleading. The six-level UA-OFF-500 resource is a separate offensive-only subset of the same validation pool.
+Scores describe a single holdout split. Compare macro-F1 and the majority-class baseline in the CSV, rather than accuracy alone. UA-OFF-500 is a separate offensive-only subset of the original validation pool.
+<!-- END GENERATED: classification -->
+
+## Regeneration
+
+Run the [publication workflow](../../../docs/maintenance.md#publish-a-selected-completed-classification-run) to refresh this generated block and aggregate files from an explicitly selected completed export.
 
 ## Files
 
@@ -31,4 +37,4 @@ No representation is best across all three tasks. The scores are from one strati
 | [`label_statistics.csv`](label_statistics.csv) | Overall and label-level linguistic min/max/mean statistics; source-level rows intentionally omitted |
 | [`run_summary.json`](run_summary.json) | Selected non-identifying settings, model metadata, software versions, exclusions and limitations |
 
-The numerical CSVs preserve the values of the corresponding completed-run aggregate files (line endings normalized to LF); `label_statistics.csv` omits source-level rows. The summary JSON contains a selected subset of the run manifest. The model checkpoint restoration and validation are documented there. The 16 point-level t-SNE plots, full source statistics and per-message artifacts remain in the private export. No independent annotation review or unseen benchmark performance is implied by this publication.
+The numerical CSVs preserve the values of the corresponding selected-run aggregate files (UTF-8, LF); `label_statistics.csv` omits source-level rows. The summary JSON contains selected run metadata, checksums of the manifest and aggregate inputs, and the validation status. The class-distribution SVG is regenerated from counts. The model checkpoint restoration and validation are documented there. The 16 point-level t-SNE plots, full source statistics and per-message artifacts remain in the private export. No independent annotation review or unseen benchmark performance is implied by this publication.

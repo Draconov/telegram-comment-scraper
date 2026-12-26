@@ -1,0 +1,6 @@
+ID,Text,Source,Date,OFF,TYPE,TARGET
+example-01,This is a neutral example.,S01,2026-01-01,N,NA,NA
+example-02,You are an idiot.,S01,,O,TIN,IND
+example-03,Damn!,S02,,O,UNT,NA
+example-04,This team is pathetic.,S02,,O,TIN,GRP
+example-05,This institution is disgusting.,S03,,O,TIN,OTH

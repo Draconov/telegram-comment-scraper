@@ -1,6 +1,6 @@
-# Ukrainian Offensive Language Research
+# Telegram Offensive Language Research Toolkit
 
-Reproducible Python workflows for collecting Telegram discussions, constructing Ukrainian offensive-language resources, evaluating lexical retrieval, and comparing supervised text classifiers. Developed for the final project **Methods for Collecting, Annotating, and Analyzing Ukrainian Offensive Lexicon from Social Media Texts for NLP Applications** (SCE – Shamoon College of Engineering).
+A configurable Python toolkit for collecting Telegram discussions, constructing language-specific offensive-language resources, evaluating lexical retrieval, and comparing supervised text classifiers. **Ukrainian is the first documented research case study, not a restriction of the toolkit.** Developed for the final project **Methods for Collecting, Annotating, and Analyzing Ukrainian Offensive Lexicon from Social Media Texts for NLP Applications** (SCE – Shamoon College of Engineering).
 
 ## Research workflow
 
@@ -8,18 +8,18 @@ Reproducible Python workflows for collecting Telegram discussions, constructing 
 flowchart TD
     A[Public Telegram sources] --> B[Collection and SQLite storage]
     B --> C[Versioned CSV exports]
-    C --> D[Frozen lexicon v1 and stratified sampling]
+    C --> D[Language-specific lexicon and stratified sampling]
     D --> E[Contextual reference labels]
     E --> F[Lexical baseline evaluation]
-    E --> G[UA-OFF-500 development subset]
+    E --> G[Optional fine-grained research subset]
     E --> H[OFF / TYPE / TARGET classification dataset]
-    H --> I[Ukrainian spaCy statistics]
-    H --> J[N-grams / TF-IDF / mBERT / UkrBERT]
+    H --> I[Configured spaCy statistics]
+    H --> J[N-grams / TF-IDF / multilingual and language-specific embeddings]
     J --> K[t-SNE and cosine similarity]
     J --> L[Random Forest and XGBoost]
 ```
 
-## Research at a glance
+## Ukrainian case study at a glance
 
 | Resource or experiment | Scope |
 |---|---:|
@@ -28,19 +28,29 @@ flowchart TD
 | Development lexicon v2 | 224 entries |
 | Contextual validation sample | 1,000 messages (996 binary labels) |
 | UA-OFF-500 | 500 offensive messages, six taxonomy dimensions |
-| Comparative classification sample | 980 messages from 50 pseudonymized sources |
-| Comparative experiments | 4 representations × 3 label dimensions × 2 classifiers |
+
+<!-- BEGIN GENERATED: classification -->
+Selected classification run: `classification_results_final`.
+
+| Classification resource | Scope |
+|---|---:|
+| Eligible messages | 980 |
+| Pseudonymized sources | 50 |
+| Classifier configurations | 24 |
 | t-SNE figures | 16 |
 
-Best observed **macro-F1** on the stratified 80/20 test partitions (seed 42):
+Best observed **macro-F1** on stratified 80/20 test partitions (seed 42):
 
-| Task | Representation | Classifier | Macro-F1 |
-|---|---|---|---:|
-| OFF | mBERT | Random Forest | 0.7847 |
-| TYPE | TF-IDF | XGBoost | 0.7475 |
-| TARGET | mBERT | XGBoost | 0.5308 |
+| Task | Representation | Classifier | Accuracy | Macro-F1 |
+|---|---|---|---:|---:|
+| OFF | mBERT | Random Forest | 0.7908 | 0.7847 |
+| TYPE | TF-IDF | XGBoost | 0.9091 | 0.7475 |
+| TARGET | mBERT | XGBoost | 0.5900 | 0.5308 |
 
-These are development-sample results, conditional on the archived reference labels and derived TYPE/TARGET mappings. They are not population-weighted estimates or results from an independently verified benchmark. The corpus manifest and historical analyzer counts differ by 15 comments. Lexicon v2 has not been independently evaluated on unseen data. See the [research results](research/RESEARCH_RESULTS_SUMMARY.md) and [classification evaluation](research/evaluation/classification/README.md).
+No reviewed CSV supplied; provenance and hierarchical labels require verification.
+<!-- END GENERATED: classification -->
+
+These are development-sample results, conditional on the reference labels and label preparation documented for the selected run. They are not population-weighted estimates or results from an independently verified benchmark. The corpus manifest and historical analyzer counts differ by 15 comments. Lexicon v2 has not been independently evaluated on unseen data. See the [research results](research/RESEARCH_RESULTS_SUMMARY.md) and [classification evaluation](research/evaluation/classification/README.md).
 
 ## Quick start
 
@@ -88,7 +98,19 @@ python -m analysis.lexicon_validation.analyze_scraping_results --input "exports/
 
 Follow the [lexicon validation guide](analysis/lexicon_validation/README.md) to generate a blinded sample, retain its prediction key, and evaluate the frozen dictionary against reference labels.
 
-### C. Reproduce the comparative experiments
+### C. Analyze your own labeled dataset in another language
+
+Provide a UTF-8 CSV with `ID,Text,Source,OFF,TYPE,TARGET` and optionally `Date`. Use a language profile specifying the spaCy model, stopword language, and semantic checkpoints. For example, for English:
+
+```bash
+python -m pip install -r analysis/classification/requirements.txt
+python -m spacy download en_core_web_sm
+python analysis/classification/run_experiments.py "data/labeled_en.csv" --input-format labeled-csv --profile analysis/classification/profiles/english.example.json --out "exports/classification_en_001" --full
+```
+
+Choose a suitable installed tokenizer and compatible pretrained checkpoints for your language. The English profile is a configuration example, not a published benchmark. See [language adaptation](docs/language-adaptation.md) for dataset requirements, limitations, and how to choose a lexicon.
+
+### D. Reproduce the Ukrainian case study
 
 ```bash
 python -m pip install -r analysis/classification/requirements.txt
@@ -97,6 +119,14 @@ python analysis/classification/run_experiments.py "exports/20260824T150058Z_0e22
 ```
 
 The input is the **restricted historical export**, not a file supplied by this public repository. The script accepts either an extracted folder or a ZIP archive with the documented input layout. The `--full` flag enables both pretrained semantic representations and requires the trained spaCy model. Use a fresh output folder for every run. See the [classification guide](analysis/classification/README.md) for the required inputs, optional reviewed-label file, outputs and model-loading checks.
+
+### E. Publish aggregate results from a selected completed run
+
+```powershell
+python research/scripts/publish_classification_run.py --run-dir "exports/classification_results_final" --write
+```
+
+Omit `--write` for a validation-only preview; use `--check` to verify that the public snapshot matches the selected run. This regenerates aggregate CSVs and the numerical README blocks without retraining classifiers or copying private message data. See the [maintenance guide](docs/maintenance.md#publish-a-selected-completed-classification-run). New labeled-CSV runs publish to `research/case_studies/<language>/<run-id>/`, leaving the historical Ukrainian results untouched.
 
 ## Repository map
 

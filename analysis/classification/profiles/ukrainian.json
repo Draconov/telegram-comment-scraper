@@ -1,0 +1,9 @@
+{
+  "language": "uk",
+  "spacy_language": "uk",
+  "spacy_model": "uk_core_news_sm",
+  "multilingual_checkpoint": "bert-base-multilingual-cased",
+  "multilingual_revision": "main",
+  "language_checkpoint": "youscan/ukr-roberta-base",
+  "language_revision": "refs/pr/2"
+}

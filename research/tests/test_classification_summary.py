@@ -1,10 +1,12 @@
-"""Offline integrity checks for the published aggregate snapshot."""
+"""Offline integrity checks for whichever aggregate snapshot is published."""
 import csv
-import hashlib
 import json
+import math
 import unittest
 from collections import defaultdict
 from pathlib import Path
+
+from research.scripts.publish_classification_run import (CONFIGS, LABELS, REPS, COMPARISONS, scores, table, class_svg, key)
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / 'research' / 'evaluation' / 'classification'
@@ -18,48 +20,54 @@ def rows(name):
 class ClassificationSummaryTest(unittest.TestCase):
     def test_configurations_and_confusion_counts(self):
         metrics = rows('classification_metrics.csv')
-        expected = {(r, l, c) for r in ('ngrams', 'tfidf', 'mBERT', 'UkrBERT')
-                    for l in ('OFF', 'TYPE', 'TARGET') for c in ('RF', 'XGB')}
-        key = lambda x: (x['representation'], x['label'], x['classifier'])
-        self.assertEqual(len(metrics), 24)
-        self.assertEqual({key(x) for x in metrics}, expected)
-        cells = defaultdict(list)
+        self.assertEqual(len(metrics), len(CONFIGS))
+        self.assertEqual({key(x) for x in metrics}, CONFIGS)
+        cells = defaultdict(dict)
         for cell in rows('confusion_matrices.csv'):
-            cells[key(cell)].append(cell)
-        self.assertEqual(set(cells), expected)
+            k=key(cell); pair=cell['true'],cell['predicted']
+            self.assertNotIn(pair,cells[k]); cells[k][pair]=int(cell['count'])
+        self.assertEqual(set(cells),CONFIGS)
         for row in metrics:
-            group = cells[key(row)]
-            total = sum(int(x['count']) for x in group)
-            correct = sum(int(x['count']) for x in group if x['true'] == x['predicted'])
-            self.assertEqual(total, int(row['test_n']))
-            self.assertAlmostEqual(correct / total, float(row['accuracy']))
-            labels = sorted({x['true'] for x in group})
-            ps, rs, fs = [], [], []
-            for label in labels:
-                tp = sum(int(x['count']) for x in group if x['true'] == x['predicted'] == label)
-                predicted = sum(int(x['count']) for x in group if x['predicted'] == label)
-                actual = sum(int(x['count']) for x in group if x['true'] == label)
-                p = tp / predicted if predicted else 0
-                r = tp / actual if actual else 0
-                ps.append(p); rs.append(r); fs.append(2*p*r/(p+r) if p+r else 0)
-            for values, field in [(ps, 'precision_macro'), (rs, 'recall_macro'), (fs, 'f1_macro')]:
-                self.assertAlmostEqual(sum(values)/len(values), float(row[field]))
+            group=cells[key(row)]; labels=LABELS[row['label']]
+            self.assertEqual(set(group),{(a,b) for a in labels for b in labels})
+            self.assertTrue(all(v>=0 for v in group.values()))
+            self.assertEqual(sum(group.values()),int(row['test_n']))
+            for field,value in scores(group,labels).items(): self.assertAlmostEqual(value,float(row[field]))
 
     def test_snapshot_dimensions_and_provenance(self):
-        summary = json.loads((DATA / 'run_summary.json').read_text())
-        self.assertEqual(summary['eligible_rows'], 980)
-        self.assertEqual(summary['original_rows'], sum(summary['exclusions'].values()))
-        self.assertEqual(summary['seed'], 42)
-        dimensions = rows('representation_sizes.csv')
-        self.assertEqual({x['representation']: int(x['dimensions']) for x in dimensions},
-                         {'ngrams': 37687, 'tfidf': 8223, 'mBERT': 768, 'UkrBERT': 768})
-        self.assertTrue(all(int(x['rows']) == 980 for x in dimensions))
-        sim = rows('cosine_similarity.csv')
-        self.assertEqual(len(sim), 16)
-        self.assertTrue(all(-1 <= float(x['mean_cosine']) <= 1 for x in sim))
-        self.assertEqual(len(rows('label_statistics.csv')), 8)
-        self.assertNotIn('Source', {x['dimension'] for x in rows('label_statistics.csv')})
-        self.assertEqual(summary['script_sha256'], hashlib.sha256((ROOT / 'analysis/classification/run_experiments.py').read_bytes()).hexdigest())
+        summary=json.loads((DATA/'run_summary.json').read_text())
+        n=summary['eligible_rows']; counts=summary['label_counts']
+        self.assertGreater(n,0); self.assertEqual(summary['original_rows'],sum(summary['exclusions'].values()))
+        self.assertEqual(summary['exclusions'][''],n); self.assertEqual(summary['seed'],42)
+        self.assertTrue(all(sum(c.values())==n for c in counts.values()))
+        self.assertEqual(counts['TYPE']['TIN']+counts['TYPE']['UNT'],counts['OFF']['O'])
+        self.assertEqual(counts['TYPE'].get('NA',0),counts['OFF']['N'])
+        self.assertEqual(sum(counts['TARGET'][c] for c in LABELS['TARGET']),counts['TYPE']['TIN'])
+        dimensions=rows('representation_sizes.csv')
+        self.assertEqual(len(dimensions),len(REPS)); self.assertEqual({x['representation'] for x in dimensions},set(REPS))
+        self.assertTrue(all(int(x['rows'])==n and int(x['dimensions'])>0 for x in dimensions))
+        sim=rows('cosine_similarity.csv'); self.assertEqual(len(sim),16)
+        self.assertEqual({(x['representation'],x['comparison']) for x in sim},{(r,c) for r in REPS for c in COMPARISONS})
+        self.assertTrue(all(-1<=float(x['mean_cosine'])<=1 for x in sim))
+        self.assertEqual(len(rows('label_statistics.csv')),8)
+        self.assertNotIn('Source',{x['dimension'] for x in rows('label_statistics.csv')})
+        self.assertEqual(summary['prediction_rows'],sum(int(x['test_n']) for x in rows('classification_metrics.csv')))
+        self.assertEqual(summary['figures_verified'],17)
+        for row in rows('classification_metrics.csv'):
+            eligible=sum(counts[row['label']][lab] for lab in LABELS[row['label']])
+            self.assertEqual(int(row['train_n'])+int(row['test_n']),eligible)
+            self.assertEqual(int(row['test_n']),math.ceil(.2*eligible))
+        self.assertTrue(all(m['missing_keys_after_validation']==[] and m['mismatched_keys']==[] for m in summary['models']))
+        self.assertRegex(summary['input_manifest_sha256'],r'^[0-9a-f]{64}$')
+
+    def test_generated_readmes_and_class_chart(self):
+        summary=json.loads((DATA/'run_summary.json').read_text())
+        metrics={key(x):x for x in rows('classification_metrics.csv')}
+        expected=table(metrics,True)
+        for file in (ROOT/'README.md', ROOT/'research/RESEARCH_RESULTS_SUMMARY.md', DATA/'README.md'):
+            text=file.read_text(encoding='utf-8'); self.assertIn(expected,text)
+            self.assertIn(f"`{summary['source_run']}`",text)
+        self.assertEqual((DATA/'figures/class_distribution.svg').read_bytes().replace(b'\r\n',b'\n'),class_svg(summary['label_counts']))
 
 
 if __name__ == '__main__':

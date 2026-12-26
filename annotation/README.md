@@ -1,6 +1,6 @@
 # Annotation module
 
-This directory contains the fine-grained annotation specification and templates for the Ukrainian offensive-language dataset.
+This directory contains the fine-grained annotation specification and templates developed for the Ukrainian case study. For another language, adapt the codebook and lexicon with appropriate linguistic expertise. The shared OFF/TYPE/TARGET CSV interface is described in the [language adaptation guide](../docs/language-adaptation.md).
 
 ## Files
 

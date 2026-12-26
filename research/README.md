@@ -1,6 +1,6 @@
 # Research resources and evaluation
 
-This directory holds the versioned research resources and selected results of the Ukrainian offensive-language project.
+The historical Ukrainian case study is documented in the existing files below. New datasets and language profiles can be published independently under `case_studies/<language>/<run-id>/` using the same aggregate validation workflow. Do not replace the Ukrainian thesis results with another language’s results.
 
 | Resource | Description |
 |---|---|
@@ -12,7 +12,9 @@ This directory holds the versioned research resources and selected results of th
 | [Lexicon v1 evaluation](evaluation/lexicon_v1/README.md) | Weighted and unweighted baseline results |
 | [Comparative classification](evaluation/classification/README.md) | Four representations, three tasks, two classifiers |
 
-UA-OFF-500 and the 980-message classification sample are related resources drawn from the same contextual validation sample; they must not be treated as independent or added together. The former contains only offensive texts; the latter includes offensive and non-offensive examples. The six-level taxonomy and the three-dimensional OFF/TYPE/TARGET scheme serve different analytical purposes.
+UA-OFF-500 and the original classification sample are related resources drawn from the same contextual validation sample; they must not be treated as independent or added together. The selected classification run is identified in its aggregate summary. The former contains only offensive texts; the latter includes offensive and non-offensive examples. The six-level taxonomy and the three-dimensional OFF/TYPE/TARGET scheme serve different analytical purposes.
+
+The selected classification snapshot can be regenerated from a completed private run using the [publication workflow](../docs/maintenance.md#publish-a-selected-completed-classification-run).
 
 The six-level labels and the classification hierarchy were derived from archived contextual labels. Reference-label provenance requires verification; derived fields have not been independently adjudicated. Lexicon v2 was developed from v1 errors and remains unevaluated on unseen data.
 

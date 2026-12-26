@@ -1,4 +1,4 @@
-﻿representation,label,classifier,true,predicted,count
+representation,label,classifier,true,predicted,count
 UkrBERT,OFF,RF,N,N,64
 UkrBERT,OFF,RF,N,O,22
 UkrBERT,OFF,RF,O,N,22

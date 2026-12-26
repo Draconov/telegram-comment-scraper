@@ -5,3 +5,5 @@
 - [Repository maintenance](maintenance.md): layout decisions, reproducibility and upgrade instructions.
 - [Lexicon validation](../analysis/lexicon_validation/README.md) and [classification experiments](../analysis/classification/README.md): offline research pipelines.
 - [Annotation module](../annotation/README.md) and [research package](../research/README.md): label definitions and research resources.
+
+- [Adapting the toolkit to other languages](language-adaptation.md)

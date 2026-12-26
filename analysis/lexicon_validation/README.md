@@ -1,5 +1,7 @@
 # Lexicon research validation toolkit
 
+This toolkit accepts a user-supplied dictionary and Telegram export regardless of source language. The bundled dictionary and examples are Ukrainian; use `--dictionary` to select another language resource. Its Unicode normalization and whole-term regex matching are not a universal morphological segmenter (see [language adaptation](../../docs/language-adaptation.md)).
+
 This toolkit performs the next defensible steps after scraping:
 
 1. rerun lexicon analysis with multiline-safe CSV parsing;
